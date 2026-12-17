@@ -13,6 +13,7 @@ add_executable(stack_queue_tests
     test_stack.cpp
     test_queue.cpp
     test_deque.cpp
+    test_forward_list.cpp
 )
 
 target_link_libraries(stack_queue_tests PRIVATE
