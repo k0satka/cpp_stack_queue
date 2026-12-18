@@ -15,28 +15,18 @@ private:
 
         template<typename... Args>
         Node(Node* next_, Args&&... args) : data(std::forward<Args>(args)...), next(next_) {}
+
+        static void* operator new(size_t size) {
+            return ::operator new(size, std::align_val_t{ alignof(Node) });
+        }
+
+        static void operator delete(void* ptr) noexcept {
+            ::operator delete(ptr, std::align_val_t{ alignof(Node) });
+        }
     };
 
     Node* first;
     size_t n;
-
-    //выделяем память сразу под ноду вместе с элементом
-    template<typename... Args>
-    static Node* create_node(Node* next, Args&&... args) {
-        void* raw = ::operator new(sizeof(Node), std::align_val_t{ alignof(Node) });
-        try {
-            return ::new (raw) Node(next, std::forward<Args>(args)...);
-        }
-        catch (...) {
-            ::operator delete(raw, std::align_val_t{ alignof(Node) });
-            throw;
-        }
-    }
-
-    static void destroy_node(Node* node) noexcept {
-        node->~Node(); //вызывает и деструктор T
-        ::operator delete(node, std::align_val_t{ alignof(Node) });
-    }
 
 public:
     class const_iterator;
@@ -117,7 +107,7 @@ public:
         const Node* current = list.first;
         try {
             while (current != nullptr) {
-                Node* newNode = create_node(nullptr, current->data);
+                Node* newNode = new Node(nullptr, current->data);
                 if (last == nullptr) first = newNode;
                 else last->next = newNode;
 
@@ -162,7 +152,7 @@ public:
 
     template<typename... Args>
     T& emplace_front(Args&&... args) {
-        Node* newNode = create_node(first, std::forward<Args>(args)...);
+        Node* newNode = new Node(first, std::forward<Args>(args)...);
         first = newNode;
         n += 1;
 
@@ -182,7 +172,7 @@ public:
 
         Node* tmp = first;
         first = first->next;
-        destroy_node(tmp);
+        delete tmp;
         n -= 1;
     }
 
@@ -205,7 +195,7 @@ public:
     iterator emplace_after(iterator pos, Args&&... args) {
         if (pos == end()) throw std::out_of_range("pos = end()");
 
-        Node* newNode = create_node(pos.current->next, std::forward<Args>(args)...);
+        Node* newNode = new Node(pos.current->next, std::forward<Args>(args)...);
         pos.current->next = newNode;
         n += 1;
 
@@ -225,7 +215,7 @@ public:
 
         Node* tmp = pos.current->next;
         pos.current->next = tmp->next;
-        destroy_node(tmp);
+        delete tmp;
         n -= 1;
 
         return iterator(pos.current->next);
