@@ -14,6 +14,7 @@ add_executable(stack_queue_tests
     test_queue.cpp
     test_deque.cpp
     test_forward_list.cpp
+    test_copy_list.cpp
 )
 
 target_link_libraries(stack_queue_tests PRIVATE
